@@ -11,6 +11,7 @@ process.env.AUTH_DEV_MOCK = "true";
 process.env.ADMIN_TOKEN = "test-admin-http-hygiene";
 process.env.RATE_LIMIT_ENABLED = "false";
 process.env.TRUST_PROXY = "false";
+process.env.FRAME_ANCESTORS_EXTRA = "";
 process.env.PUBLIC_BASE_URL = "http://localhost";
 
 const { migrate, run, closeDb } = await import("../src/server/db.ts");
@@ -147,6 +148,21 @@ test("安全响应头：无 X-Frame-Options 冲突、纯 HTTP 不发 HSTS、HTTP
   const htmlRes = await app.request("http://localhost/");
   assert.equal(htmlRes.headers.get("x-frame-options"), null);
   assert.match(htmlRes.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/);
+});
+
+test("FRAME_ANCESTORS_EXTRA：显式配置才放宽 frame-ancestors（受控预览嵌入），未配置仍为 'none'", async () => {
+  const prev = config.frameAncestorsExtra;
+  try {
+    (config as { frameAncestorsExtra: string[] }).frameAncestorsExtra = ["https://preview.example.com"];
+    const probe = new Hono();
+    registerSecurity(probe);
+    probe.get("/x", (c) => c.text("ok"));
+    const res = await probe.request("http://localhost/x");
+    assert.match(res.headers.get("content-security-policy") ?? "", /frame-ancestors https:\/\/preview\.example\.com/);
+    assert.doesNotMatch(res.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/);
+  } finally {
+    (config as { frameAncestorsExtra: string[] }).frameAncestorsExtra = prev;
+  }
 });
 
 test("src/server/index.ts：HTML 使用 no-cache 保留 BFCache，且启动不重复打印固定分类重整日志", () => {

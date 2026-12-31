@@ -117,7 +117,8 @@ export function registerSecurity(app: Hono): void {
       connectSrc: ["'self'", "http://127.0.0.1:18789", ...(process.env.NODE_ENV === "production" ? [] : ["ws:", "http://localhost:5173", "http://127.0.0.1:5173"])],
       objectSrc: ["'none'"],
       baseUri: ["'self'"],
-      frameAncestors: ["'none'"],
+      // 默认 'none' 禁止任何页面嵌入；显式配置 FRAME_ANCESTORS_EXTRA（如受控预览域名）时才放宽
+      frameAncestors: config.frameAncestorsExtra.length ? config.frameAncestorsExtra : ["'none'"],
       formAction: ["'self'"],
     },
   }));

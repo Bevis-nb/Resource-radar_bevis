@@ -158,6 +158,14 @@ export const config = {
   guestHiddenCategories: str("GUEST_HIDDEN_CATEGORIES", "pan,course").split(",").map((s) => s.trim()).filter(Boolean),
   /** 只有源站已封口、反代会覆盖转发头时才开启。 */
   trustProxy: bool("TRUST_PROXY", false),
+  /**
+   * 额外允许把站点嵌入 iframe 的祖先源（逗号分隔），如预览/反代域名。
+   * 留空时 CSP frame-ancestors 保持 'none'（默认禁嵌入）；仅在受控预览环境才应放宽。
+   */
+  frameAncestorsExtra: str("FRAME_ANCESTORS_EXTRA")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
   rateLimitEnabled: bool("RATE_LIMIT_ENABLED", true),
   /** 仅 selfhost 可显式允许内网 Webhook，公开站始终禁止。 */
   webhookAllowPrivate: bool("WEBHOOK_ALLOW_PRIVATE", false),
